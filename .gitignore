@@ -1,19 +1,13 @@
 .DS_Store
 node_modules
 /dist
-/.nuxt
-/.output
 .firebase
 /.firebase
 
 # local env files
-.env
 .env.local
 .env.*.local
-/.data/
 
-# Service account credentials
-*service-account*.json
 # Log files
 npm-debug.log*
 yarn-debug.log*
