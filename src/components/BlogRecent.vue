@@ -1,7 +1,8 @@
 <template>
   <router-link class="blog-recent" :to="{name: 'ViewBlog', params: { blogid: props.post.blogID }}">
     <div class="blog-recent__item">
-      <div class="blog-recent__item-image" :style="{ backgroundImage: `url('` + post.blogCoverPhoto + `')` }"></div>
+      <div class="blog-recent__item-image"
+           :style="post.blogCoverPhoto ? { backgroundImage: `url('${post.blogCoverPhoto}')` } : {}"></div>
       <h4 class="blog-recent__item-title">{{ post.blogTitle }}</h4>
       <div class="blog-recent__labels">
         <div class="blog-recent__label" v-if="post.blogCookingTime">

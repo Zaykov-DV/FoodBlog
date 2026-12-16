@@ -33,7 +33,8 @@
         </div>
       </div>
       <div class="post__block">
-        <div class="post__image" :style="{ backgroundImage: `url('` + post.blogCoverPhoto + `')` }"></div>
+        <div class="post__image"
+             :style="post.blogCoverPhoto ? { backgroundImage: `url('${post.blogCoverPhoto}')` } : {}"></div>
       </div>
     </div>
   </div>

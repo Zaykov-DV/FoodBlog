@@ -57,6 +57,9 @@
           <button @click="uploadBlog" :class="{ 'button-inactive': !checkTerms }" :disabled="!checkTerms">Опубликовать
           </button>
         </div>
+        <p v-if="error" class="create-post__error" role="alert">
+          Не удалось опубликовать пост. Попробуйте ещё раз.
+        </p>
       </div>
     </div>
     <Modal v-if="modalActive" @close-modal="handlePreview" :modal-title="'Превью поста'" :modal-size="'xl'">
@@ -123,59 +126,56 @@ const clearPost = () => {
 }
 
 const checkTerms = computed(() => {
-  return blogTitle.value.length !== 0 && blogHTML.value.length !== 0 && selectedCategory.value !== 0 && file.value !== null && blogCookingTime.value
+  return blogTitle.value.length !== 0 && typeof blogHTML.value === 'string' && blogHTML.value.length !== 0 && selectedCategory.value !== 0 && blogCookingTime.value
 })
 
-const uploadBlog = () => {
-  if (checkTerms.value) {
-    if (file.value) {
-      loading.value = true;
-      const storageRef = firebase.storage().ref();
-      const docRef = storageRef.child(`documents/BlogCoverPhotos/${postStore.blogPhotoName}`);
-      docRef.put(file.value).on(
-          "state_changed",
-          (snapshot) => {
-            console.log(snapshot);
-          },
-          (err) => {
-            console.log(err)
-            loading.value = false;
-          },
-          async () => {
-            const downloadURL = await docRef.getDownloadURL();
-            const timestamp = await Date.now();
-            const dataBase = await db.collection("blogPosts").doc();
-
-            await dataBase.set({
-              blogID: dataBase.id,
-              blogHTML: blogHTML.value,
-              blogCoverPhoto: downloadURL,
-              blogCoverPhotoName: blogCoverPhotoName.value,
-              blogTitle: blogTitle.value,
-              blogDescr: blogDescr.value,
-              blogCookingTime: blogCookingTime.value,
-              profileId: profileId.value,
-              date: timestamp,
-              categoryID: selectedCategory.value,
-              blogAuthor: authorName()
-            });
-            loading.value = false;
-            await router.push({name: "ViewBlog", params: {blogid: dataBase.id}});
-            clearPost()
-          }
-      );
-      return;
-    }
-    error.value = true;
+const uploadBlog = async () => {
+  if (!checkTerms.value) {
+    error.value = true
     setTimeout(() => {
-      error.value = false;
-    }, 5000);
-    return;
+      error.value = false
+    }, 5000)
+    return
   }
-  error.value = true;
-  setTimeout(() => {
-    error.value = false;
-  }, 5000);
+
+  error.value = false
+  loading.value = true
+
+  try {
+    const dataBase = db.collection('blogPosts').doc()
+    const post = {
+      blogID: dataBase.id,
+      blogHTML: blogHTML.value,
+      blogCoverPhoto: '',
+      blogCoverPhotoName: '',
+      blogTitle: blogTitle.value,
+      blogDescr: blogDescr.value,
+      blogCookingTime: blogCookingTime.value,
+      profileId: profileId.value,
+      date: Date.now(),
+      categoryID: selectedCategory.value,
+      blogAuthor: authorName()
+    }
+
+    if (file.value) {
+      const docRef = firebase.storage().ref()
+        .child(`documents/BlogCoverPhotos/${blogCoverPhotoName.value}`)
+      await docRef.put(file.value)
+      post.blogCoverPhoto = await docRef.getDownloadURL()
+      post.blogCoverPhotoName = blogCoverPhotoName.value
+    }
+
+    await dataBase.set(post)
+    await router.push({name: 'ViewBlog', params: {blogid: dataBase.id}})
+    clearPost()
+  } catch {
+    error.value = true
+    setTimeout(() => {
+      error.value = false
+    }, 5000)
+  } finally {
+    loading.value = false
+  }
 }
 
 const profileId = computed(() => {
@@ -341,6 +341,11 @@ onMounted(() => {
     a {
       margin: 0;
     }
+  }
+
+  &__error {
+    color: #c00;
+    margin-top: 16px;
   }
 }
 

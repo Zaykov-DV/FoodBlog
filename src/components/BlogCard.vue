@@ -1,7 +1,8 @@
 <template>
   <div class="blog-card">
     <router-link class="blog-card__container" :to="{name: 'ViewBlog', params: { blogid: props.post.blogID }}">
-      <div class="blog-card__image" :style="{ backgroundImage: `url('` + post.blogCoverPhoto + `')` }"></div>
+      <div class="blog-card__image"
+           :style="post.blogCoverPhoto ? { backgroundImage: `url('${post.blogCoverPhoto}')` } : {}"></div>
       <div class="blog-card__content">
         <div class="blog-card__info">
           <h4 class="blog-card__title">{{post.blogTitle}}</h4>

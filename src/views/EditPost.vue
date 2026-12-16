@@ -165,7 +165,7 @@ const updateDataBase = async (db, url) => {
 
 // computed
 const checkTerms = computed(() => {
-  return blogTitle.value.length !== 0 && blogHTML.value.length !== 0 && selectedCategory.value !== 0 && blogCookingTime.value
+  return blogTitle.value.length !== 0 && typeof blogHTML.value === 'string' && blogHTML.value.length !== 0 && selectedCategory.value !== 0 && blogCookingTime.value
 })
 
 const blogCoverPhotoName = computed(() => {

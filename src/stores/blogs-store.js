@@ -98,7 +98,9 @@ export const useBlogsStore = defineStore('BlogsStore', {
             const storageRef = firebase.storage().ref();
 
             await db.collection('blogPosts').doc(payload.blogID)?.delete();
-            await storageRef.child(`documents/BlogCoverPhotos/${payload.blogCoverPhotoName}`).delete();
+            if (payload.blogCoverPhotoName) {
+                await storageRef.child(`documents/BlogCoverPhotos/${payload.blogCoverPhotoName}`).delete();
+            }
 
             this.blogPosts = this.blogPosts.filter(blog => {
                 return blog.blogID !== payload.blogID

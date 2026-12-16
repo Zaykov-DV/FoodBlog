@@ -21,7 +21,7 @@ export const usePostStore = defineStore('PostStore', {
     },
     actions: {
         newBlogPost(payload) {
-            this.blogHTML = payload;
+            this.blogHTML = typeof payload === 'string' ? payload : '';
         },
         updateBlogTitle(payload) {
             this.blogTitle = payload
@@ -52,7 +52,7 @@ export const usePostStore = defineStore('PostStore', {
             this.blogDescr = payload.blogDescr;
             this.blogCookingTime = payload.blogCookingTime;
             this.selectedCategory = payload.selectedCategory;
-            this.blogHTML = payload.blogHTML;
+            this.blogHTML = typeof payload.blogHTML === 'string' ? payload.blogHTML : '';
             this.blogPhotoFileURL = payload.blogCoverPhoto;
             this.blogPhotoName = payload.blogCoverPhotoName;
         },
