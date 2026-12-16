@@ -1,19 +1,26 @@
-# FoodBlog
-
-Nuxt 4 application for the FoodBlog site.
+# foodblog
 
 https://foodblog-c62fc.web.app/
 
-## Development
-
-```bash
+## Project setup
+```
 npm install
-npm run dev
 ```
 
-## Production
+### Compiles and hot-reloads for development
+```
+npm run serve
+```
 
-```bash
+### Compiles and minifies for production
+```
 npm run build
-npm run preview
 ```
+
+### Lints and fixes files
+```
+npm run lint
+```
+
+### Customize configuration
+See [Configuration Reference](https://cli.vuejs.org/config/).
