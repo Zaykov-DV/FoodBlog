@@ -1,5 +1,6 @@
 import {defineStore} from 'pinia'
 import 'firebase/compat/auth'
+import 'firebase/compat/storage'
 import db from "../firebase/firebaseInit";
 import firebase from "firebase/compat/app";
 import mapBlogPosts from "../helpers/mapBlogPosts";
@@ -97,10 +98,13 @@ export const useBlogsStore = defineStore('BlogsStore', {
         },
 
         async deletePost(payload) {
-            const storageRef = firebase.storage().ref();
-
             await db.collection('blogPosts').doc(payload.blogID)?.delete();
-            await storageRef.child(`documents/BlogCoverPhotos/${payload.blogCoverPhotoName}`).delete();
+            if (payload.blogCoverPhotoPublicId) {
+                await useCloudinaryImages().deleteImage(payload.blogCoverPhotoPublicId)
+            } else if (payload.blogCoverPhotoName) {
+                const storageRef = firebase.storage().ref();
+                await storageRef.child(`documents/BlogCoverPhotos/${payload.blogCoverPhotoName}`).delete();
+            }
 
             this.blogPosts = this.blogPosts.filter(blog => {
                 return blog.blogID !== payload.blogID

@@ -11,6 +11,7 @@ export const usePostStore = defineStore('PostStore', {
             blogTitle: '',
             blogDescr: '',
             blogPhotoName: '',
+            blogPhotoPublicId: '',
             blogPhotoFileURL: null,
             blogPhotoPreview: null,
             editPost: null,
@@ -55,6 +56,7 @@ export const usePostStore = defineStore('PostStore', {
             this.blogHTML = payload.blogHTML;
             this.blogPhotoFileURL = payload.blogCoverPhoto;
             this.blogPhotoName = payload.blogCoverPhotoName;
+            this.blogPhotoPublicId = payload.blogCoverPhotoPublicId || '';
         },
 
         // очистить стейт
@@ -66,6 +68,7 @@ export const usePostStore = defineStore('PostStore', {
             this.blogHTML = '';
             this.blogPhotoFileURL = null;
             this.blogPhotoName = '';
+            this.blogPhotoPublicId = '';
         },
 
         async getPost(id) {
