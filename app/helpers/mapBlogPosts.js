@@ -9,7 +9,6 @@ export default function mapBlogPosts (dbResults) {
             blogCookingTime: doc.data().blogCookingTime,
             blogDate: doc.data().date,
             blogCoverPhotoName: doc.data().blogCoverPhotoName,
-            blogCoverPhotoPublicId: doc.data().blogCoverPhotoPublicId || '',
             selectedCategory: doc.data().categoryID,
             blogAuthor: doc.data().blogAuthor
         };

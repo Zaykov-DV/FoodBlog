@@ -12,7 +12,7 @@
             <div class="create-post__uploader-wrapper">
               <label class="create-post__uploader-label" for="blog-photo">Загрузить обложку</label>
               <input class="create-post__uploader-input" type="file" ref="blogPhoto" id="blog-photo"
-                     @change="fileChange" accept="image/png, image/jpeg"/>
+                     @change="fileChange" accept=".png, .jpg, ,jpeg"/>
               <button @click="openPreview" class="create-post__btn-preview"
                       :disabled="!postStore.blogPhotoFileURL"
                       :class="{ 'button-inactive': !postStore.blogPhotoFileURL }">
@@ -26,7 +26,9 @@
                       v-model="blogDescr"></textarea>
           </div>
           <div class="create-post__editor">
-            <RichTextEditor v-model="blogHTML"/>
+            <QuillEditor v-model:content="blogHTML" contentType="html" :modules="editorSettings" ref="editor"
+                         placeholder="Напишите рецепт..." toolbar="full"
+                         theme="snow"/>
           </div>
           <div>
             <div class="create-post__select-wrapper">
@@ -52,7 +54,7 @@
           <button @click="handlePreview" :class="{ 'button-inactive': !checkTerms }" :disabled="!checkTerms">Посмотреть
             превью
           </button>
-          <button @click="uploadBlog" :class="{ 'button-inactive': !checkTerms || loading }" :disabled="!checkTerms || loading">Опубликовать
+          <button @click="uploadBlog" :class="{ 'button-inactive': !checkTerms }" :disabled="!checkTerms">Опубликовать
           </button>
         </div>
       </div>
@@ -69,8 +71,12 @@ definePageMeta({
 })
 
 import Loading from "../components/UI/Loading";
-import RichTextEditor from "../components/RichTextEditor.vue";
+import firebase from "firebase/compat/app";
+import "firebase/compat/storage";
 import db from "../firebase/firebaseInit";
+import {QuillEditor} from '@vueup/vue-quill'
+import '@vueup/vue-quill/dist/vue-quill.snow.css';
+import BlotFormatter from "quill-blot-formatter";
 import {ref, computed, onMounted} from 'vue'
 import Modal from "../components/UI/Modal";
 import BlogPreview from "./post-preview.vue";
@@ -82,13 +88,20 @@ const router = useRouter()
 const blogsStore = useBlogsStore()
 const postStore = usePostStore()
 const authUserStore = useAuthUserStore()
-const cloudinaryImages = useCloudinaryImages()
 
+const editor = ref('')
 const blogPhoto = ref(null)
 const modalActive = ref(false)
 const file = ref(null)
 const error = ref(null)
 const loading = ref(null)
+const editorSettings = ref({
+  name: 'blotFormatter',
+  module: BlotFormatter,
+  options: {/* options */}
+})
+
+
 const closeBlogPhotoPreviewModal = () => {
   postStore.openPhotoPreview()
 }
@@ -97,14 +110,11 @@ const handlePreview = () => {
   modalActive.value = !modalActive.value
 }
 
-const fileChange = (event) => {
-  const selectedFile = event.target.files?.[0]
-  if (!selectedFile) return
-
-  file.value = selectedFile
-  const fileName = selectedFile.name;
+const fileChange = () => {
+  file.value = blogPhoto.value.files[0];
+  const fileName = file.value.name;
   postStore.fileNameChange(fileName)
-  postStore.createFileURL(URL.createObjectURL(selectedFile))
+  postStore.createFileURL(URL.createObjectURL(file.value))
 }
 
 const openPreview = () => {
@@ -115,53 +125,60 @@ const clearPost = () => {
   postStore.clearBlogState()
 }
 
-const checkTerms = computed(() => true)
+const checkTerms = computed(() => {
+  return blogTitle.value.length !== 0 && blogHTML.value.length !== 0 && selectedCategory.value !== 0 && file.value !== null && blogCookingTime.value
+})
 
-const uploadBlog = async () => {
-  if (!checkTerms.value || !file.value) return
+const uploadBlog = () => {
+  if (checkTerms.value) {
+    if (file.value) {
+      loading.value = true;
+      const storageRef = firebase.storage().ref();
+      const docRef = storageRef.child(`documents/BlogCoverPhotos/${postStore.blogPhotoName}`);
+      docRef.put(file.value).on(
+          "state_changed",
+          (snapshot) => {
+            console.log(snapshot);
+          },
+          (err) => {
+            console.log(err)
+            loading.value = false;
+          },
+          async () => {
+            const downloadURL = await docRef.getDownloadURL();
+            const timestamp = await Date.now();
+            const dataBase = await db.collection("blogPosts").doc();
 
-  loading.value = true
-  let uploadedImage
-
-  try {
-    uploadedImage = await cloudinaryImages.uploadImage(file.value)
-    const dataBase = db.collection('blogPosts').doc()
-
-    try {
-      await dataBase.set({
-        blogID: dataBase.id,
-        blogHTML: blogHTML.value,
-        blogCoverPhoto: uploadedImage.url,
-        blogCoverPhotoName: blogCoverPhotoName.value,
-        blogCoverPhotoPublicId: uploadedImage.publicId,
-        blogTitle: blogTitle.value,
-        blogDescr: blogDescr.value,
-        blogCookingTime: blogCookingTime.value,
-        profileId: profileId.value,
-        date: Date.now(),
-        categoryID: selectedCategory.value,
-        blogAuthor: authorName()
-      })
-    } catch (saveError) {
-      try {
-        await cloudinaryImages.deleteImage(uploadedImage.publicId)
-      } catch (cleanupError) {
-        console.error('Failed to remove the uploaded Cloudinary image after saving the post failed.', cleanupError)
-      }
-      throw saveError
+            await dataBase.set({
+              blogID: dataBase.id,
+              blogHTML: blogHTML.value,
+              blogCoverPhoto: downloadURL,
+              blogCoverPhotoName: blogCoverPhotoName.value,
+              blogTitle: blogTitle.value,
+              blogDescr: blogDescr.value,
+              blogCookingTime: blogCookingTime.value,
+              profileId: profileId.value,
+              date: timestamp,
+              categoryID: selectedCategory.value,
+              blogAuthor: authorName()
+            });
+            loading.value = false;
+            await router.push({name: "ViewBlog", params: {blogid: dataBase.id}});
+            clearPost()
+          }
+      );
+      return;
     }
-
-    await router.push({name: 'ViewBlog', params: {blogid: dataBase.id}})
-    clearPost()
-  } catch (uploadError) {
-    console.error('Failed to publish the blog post.', uploadError)
-    error.value = true
+    error.value = true;
     setTimeout(() => {
-      error.value = false
-    }, 5000)
-  } finally {
-    loading.value = false
+      error.value = false;
+    }, 5000);
+    return;
   }
+  error.value = true;
+  setTimeout(() => {
+    error.value = false;
+  }, 5000);
 }
 
 const profileId = computed(() => {
@@ -233,6 +250,7 @@ const authorName = () => {
 
 onMounted(() => {
   clearPost()
+  editor.value.setHTML('')
 })
 </script>
 
@@ -329,4 +347,7 @@ onMounted(() => {
   }
 }
 
+.ql-container {
+  flex: 1;
+}
 </style>

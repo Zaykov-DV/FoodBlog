@@ -26,7 +26,9 @@
                       v-model="blogDescr"></textarea>
           </div>
           <div class="create-post__editor">
-            <RichTextEditor v-model="blogHTML"/>
+            <QuillEditor v-model:content="blogHTML" contentType="html" :modules="editorSettings"
+                         placeholder="Напишите рецепт..." toolbar="full"
+                         theme="snow"/>
           </div>
           <div>
             <div class="create-post__select-wrapper">
@@ -70,19 +72,20 @@ definePageMeta({
 })
 
 import BlogPreview from "../post-preview.vue";
-import RichTextEditor from "../../components/RichTextEditor.vue";
 import Modal from "../../components/UI/Modal";
 import Loading from "../../components/UI/Loading";
+import BlotFormatter from 'quill-blot-formatter/dist/BlotFormatter';
 import firebase from "firebase/compat/app";
-import "firebase/compat/storage";
+import "firebase/storage";
 import db from "../../firebase/firebaseInit";
+import {QuillEditor} from '@vueup/vue-quill'
+import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import {ref, computed, onMounted} from 'vue'
 import { useBlogsStore } from '@/stores/blogs-store'
 import {usePostStore} from "@/stores/post-store";
 
 const blogsStore = useBlogsStore()
 const postStore = usePostStore()
-const cloudinaryImages = useCloudinaryImages()
 
 const router = useRouter()
 const route = useRoute()
@@ -92,6 +95,11 @@ const error = ref(null)
 const loading = ref(null)
 const routeID = ref(null)
 const currentBlog = ref(null)
+const editorSettings = ref({
+  name: 'blotFormatter',
+  module: BlotFormatter,
+  options: {/* options */}
+})
 const blogPhoto = ref(null)
 const modalActive = ref(false)
 
@@ -106,69 +114,56 @@ onMounted(async () => {
 
 const updateBlog = async () => {
   const dataBase = db.collection("blogPosts").doc(routeID.value);
-  if (!checkTerms.value) {
-    error.value = true
-    setTimeout(() => {
-      error.value = false
-    }, 5000)
-    return
-  }
+  if (checkTerms.value) {
+    if (file.value) {
+      loading.value = true;
+      const storageRef = firebase.storage().ref();
+      const docRef = storageRef.child(`documents/BlogCoverPhotos/${postStore.blogPhotoName}`);
+      docRef.put(file.value).on(
+          "state_changed",
+          (snapshot) => {
+            console.log(snapshot);
+          },
+          (err) => {
+            console.log(err);
+            loading.value = false;
+          },
+          async () => {
+            const downloadURL = await docRef.getDownloadURL();
+            await updateDataBase(dataBase, downloadURL)
+            await blogsStore.getPosts()
 
-  loading.value = true
-  let uploadedImage
-  let postSaved = false
-  const previousPublicId = postStore.blogPhotoPublicId
-  const previousFileName = postStore.blogPhotoName
-
-  try {
-    if (file.value) uploadedImage = await cloudinaryImages.uploadImage(file.value)
-    await updateDataBase(dataBase, uploadedImage)
-    postSaved = true
-
-    if (uploadedImage && previousPublicId) {
-      await cloudinaryImages.deleteImage(previousPublicId)
-    } else if (uploadedImage && previousFileName) {
-      await firebase.storage().ref()
-        .child(`documents/BlogCoverPhotos/${previousFileName}`)
-        .delete()
+            loading.value = false;
+            await router.push({name: "ViewBlog", params: {blogid: dataBase.id}});
+          }
+      );
+      return;
     }
+    loading.value = true;
+    await updateDataBase(dataBase)
 
     await blogsStore.getPosts()
-    await router.push({name: "ViewBlog", params: {blogid: dataBase.id}})
-  } catch (updateError) {
-    if (uploadedImage && !postSaved) {
-      try {
-        await cloudinaryImages.deleteImage(uploadedImage.publicId)
-      } catch (cleanupError) {
-        console.error('Failed to remove the uploaded Cloudinary image after updating the post failed.', cleanupError)
-      }
-    }
-    console.error('Failed to update the blog post.', updateError)
-    error.value = true
-    setTimeout(() => {
-      error.value = false
-    }, 5000)
-  } finally {
-    loading.value = false
+    loading.value = false;
+    await router.push({name: "ViewBlog", params: {blogid: dataBase.id}});
+
+    return;
   }
+  error.value = true;
+  setTimeout(() => {
+    error.value = false;
+  }, 5000);
 }
 
-const updateDataBase = async (db, uploadedImage) => {
-  const updatedPost = {
+const updateDataBase = async (db, url) => {
+  await db.update({
     blogHTML: blogHTML.value,
-    blogCoverPhotoName: uploadedImage ? postStore.blogPhotoName : blogCoverPhotoName.value,
+    blogCoverPhotoName: blogCoverPhotoName.value,
     blogTitle: blogTitle.value,
     blogDescr: blogDescr.value,
     blogCookingTime: blogCookingTime.value,
     categoryID: selectedCategory.value,
-  }
-
-  if (uploadedImage) {
-    updatedPost.blogCoverPhoto = uploadedImage.url
-    updatedPost.blogCoverPhotoPublicId = uploadedImage.publicId
-  }
-
-  await db.update(updatedPost)
+    blogCoverPhoto: url ?? blogCoverPhotoUrl.value,
+  })
 }
 
 // computed
