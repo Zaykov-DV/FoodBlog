@@ -1,6 +1,8 @@
 module.exports = {
   root: true,
   env: {
+    browser: true,
+    es2021: true,
     node: true
   },
   'extends': [
@@ -8,7 +10,19 @@ module.exports = {
     'eslint:recommended'
   ],
   parserOptions: {
-    parser: '@babel/eslint-parser'
+    ecmaVersion: 'latest',
+    sourceType: 'module'
+  },
+  globals: {
+    defineNuxtConfig: 'readonly',
+    defineNuxtPlugin: 'readonly',
+    defineNuxtRouteMiddleware: 'readonly',
+    definePageMeta: 'readonly',
+    navigateTo: 'readonly',
+    useHead: 'readonly',
+    useNuxtApp: 'readonly',
+    useRoute: 'readonly',
+    useRuntimeConfig: 'readonly'
   },
   rules: {
     'no-console': process.env.NODE_ENV === 'production' ? 'warn' : 'off',

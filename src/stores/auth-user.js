@@ -1,7 +1,4 @@
 import { defineStore } from 'pinia'
-import 'firebase/compat/auth'
-import db from "../firebase/firebaseInit";
-import firebase from "firebase/compat/app";
 
 export const useAuthUserStore = defineStore('AuthStore', {
     state: () => {
@@ -18,7 +15,11 @@ export const useAuthUserStore = defineStore('AuthStore', {
     },
     actions: {
         async getCurrentUser() {
-            const dataBase = await db.collection('users').doc(firebase.auth().currentUser.uid)
+            const { $db, $firebase } = useNuxtApp()
+            const user = $firebase.auth().currentUser
+            if (!user) return
+
+            const dataBase = $db.collection('users').doc(user.uid)
             const dbResults = await dataBase.get();
             this.setProfileInfo(dbResults);
             this.setProfileInitials()
@@ -40,7 +41,8 @@ export const useAuthUserStore = defineStore('AuthStore', {
             this.user = payload
         },
         async updateUserSettings() {
-            const dataBase = await db.collection('users').doc(this.profileId);
+            const { $db } = useNuxtApp()
+            const dataBase = $db.collection('users').doc(this.profileId);
             await dataBase.update({
                 firstName: this.profileFirstName,
                 lastName: this.profileLastName,

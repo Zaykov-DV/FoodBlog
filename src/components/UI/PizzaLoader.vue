@@ -245,6 +245,4 @@ $pizza-size: 120px;
 }
 </style>
 
-<credits>
-from https://codepen.io/a-tonkikh/pen/oNGeOdZ
-</credits>
+<!-- Animation concept: https://codepen.io/a-tonkikh/pen/oNGeOdZ -->

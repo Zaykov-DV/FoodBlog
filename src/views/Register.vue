@@ -67,7 +67,6 @@
 
 <script setup>
 import {createUserWithEmailAndPassword, getAuth} from 'firebase/auth'
-import db from '../firebase/firebaseInit'
 import {useRouter} from 'vue-router'
 import {reactive, ref, computed} from 'vue'
 import Loading from "../components/UI/Loading";
@@ -78,6 +77,7 @@ import {minLength, required, sameAs, email, helpers} from '@vuelidate/validators
 
 
 const router = useRouter()
+const { $db } = useNuxtApp()
 const firstName = ref('')
 const lastName = ref('')
 const errorMessage = ref('')
@@ -124,7 +124,7 @@ const register = async () => {
   const auth = await getAuth()
   const createUser = await createUserWithEmailAndPassword(auth, formData.email, formData.password)
   const result = await createUser;
-  const dataBase = db.collection('users').doc(result.user.uid)
+  const dataBase = $db.collection('users').doc(result.user.uid)
   await dataBase.set({
     firstName: firstName.value,
     lastName: lastName.value,

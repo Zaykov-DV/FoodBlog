@@ -1,6 +1,4 @@
 import {defineStore} from 'pinia'
-import 'firebase/compat/auth'
-import db from "../firebase/firebaseInit";
 import mapBlogPosts from "../helpers/mapBlogPosts";
 
 export const usePostStore = defineStore('PostStore', {
@@ -72,7 +70,8 @@ export const usePostStore = defineStore('PostStore', {
         },
 
         async getPost(id) {
-            let dataBase = await db.collection("blogPosts")
+            const { $db } = useNuxtApp()
+            let dataBase = await $db.collection("blogPosts")
                 .where("blogID", "==", id)
             const dbSnapshot = await dataBase.get()
             return this.currentPost = await mapBlogPosts(dbSnapshot)

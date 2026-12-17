@@ -1,47 +1,57 @@
 <template>
-  <svg :class="className" xmlns="http://www.w3.org/2000/svg">
-    <title v-if="title">{{ title }}</title>
-    <use :xlink:href="iconPath" xmlns:xlink="http://www.w3.org/1999/xlink"/>
-  </svg>
+  <span
+    class="svg-icon"
+    :class="`svg-icon--${name}`"
+    :aria-label="title || undefined"
+    :aria-hidden="title ? undefined : 'true'"
+    :role="title ? 'img' : undefined"
+    v-html="iconMarkup"
+  />
 </template>
 
-<script>
-export default {
-  name: 'svg-icon',
+<script setup>
+import { computed } from 'vue'
 
-  props: {
-    name: {
-      type: String,
-      required: true
-    },
-
-    title: {
-      type: String,
-      default: null
-    }
+const props = defineProps({
+  name: {
+    type: String,
+    required: true
   },
-
-  computed: {
-    iconPath() {
-      let icon = require(`@/assets/icons/${this.name}.svg`);
-      if (Object.prototype.hasOwnProperty.call(icon, 'default')) {
-        icon = icon.default;
-      }
-
-      return icon.url;
-    },
-
-    className() {
-      return 'svg-icon svg-icon--' + this.name;
-    }
+  title: {
+    type: String,
+    default: null
   }
-};
+})
+
+const iconFiles = import.meta.glob('../../assets/icons/*.svg', {
+  eager: true,
+  import: 'default',
+  query: '?raw'
+})
+
+const iconMarkup = computed(() => {
+  const iconPath = `../../assets/icons/${props.name}.svg`
+  const markup = iconFiles[iconPath]
+
+  if (!markup) {
+    throw new Error(`Unknown SVG icon: ${props.name}`)
+  }
+
+  return markup
+})
 </script>
 
 <style>
   .svg-icon {
+    display: inline-flex;
     fill: currentColor;
     height: 24px;
     width: 24px;
+    flex-shrink: 0;
+  }
+
+  .svg-icon svg {
+    height: 100%;
+    width: 100%;
   }
 </style>

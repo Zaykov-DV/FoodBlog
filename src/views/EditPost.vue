@@ -74,9 +74,6 @@ import BlogPreview from "./BlogPreview";
 import Modal from "../components/UI/Modal";
 import Loading from "../components/UI/Loading";
 import BlotFormatter from 'quill-blot-formatter/dist/BlotFormatter';
-import firebase from "firebase/compat/app";
-import "firebase/compat/storage";
-import db from "../firebase/firebaseInit";
 import {QuillEditor} from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import {ref, computed, onMounted} from 'vue'
@@ -87,6 +84,7 @@ import {uploadCloudinaryImage} from '@/helpers/cloudinary'
 
 const blogsStore = useBlogsStore()
 const postStore = usePostStore()
+const { $db, $firebase } = useNuxtApp()
 
 const router = useRouter()
 const route = useRoute()
@@ -122,17 +120,21 @@ const updateBlog = async () => {
     return;
   }
 
-  const dataBase = db.collection('blogPosts').doc(routeID.value)
+  const dataBase = $db.collection('blogPosts').doc(routeID.value)
   const originalPost = currentBlog.value[0]
   loading.value = true
   error.value = false
 
   try {
-    const uploadedImage = file.value ? await uploadCloudinaryImage(file.value) : null
+    const user = $firebase.auth().currentUser
+    if (!user) throw new Error('Sign in is required to edit this post.')
+    const uploadedImage = file.value
+      ? await uploadCloudinaryImage(file.value, await user.getIdToken())
+      : null
     await updateDataBase(dataBase, uploadedImage, originalPost)
 
     if (uploadedImage && originalPost.blogCoverPhotoName) {
-      await firebase.storage().ref()
+      await $firebase.storage().ref()
         .child(`documents/BlogCoverPhotos/${originalPost.blogCoverPhotoName}`)
         .delete()
     }

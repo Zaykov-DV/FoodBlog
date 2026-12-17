@@ -1,8 +1,4 @@
 import {defineStore} from 'pinia'
-import 'firebase/compat/auth'
-import 'firebase/compat/storage'
-import db from "../firebase/firebaseInit";
-import firebase from "firebase/compat/app";
 import mapBlogPosts from "../helpers/mapBlogPosts";
 import {deleteCloudinaryPost} from '@/helpers/cloudinary'
 
@@ -61,17 +57,18 @@ export const useBlogsStore = defineStore('BlogsStore', {
         },
 
         async getPosts(categoryId) {
+            const { $db } = useNuxtApp()
             console.log('getPosts')
             console.log(categoryId)
             let dataBase
             if (!categoryId) {
                 console.log('if')
-                dataBase = await db.collection("blogPosts")
+                dataBase = await $db.collection("blogPosts")
                     .orderBy("date", "desc")
                     .limit(10)
             } else {
                 console.log('else')
-                dataBase = await db.collection("blogPosts")
+                dataBase = await $db.collection("blogPosts")
                     .orderBy("date", "desc")
                     .where("categoryID", "==", categoryId)
                     .limit(10)
@@ -97,12 +94,15 @@ export const useBlogsStore = defineStore('BlogsStore', {
         },
 
         async deletePost(payload) {
+            const { $db, $firebase } = useNuxtApp()
             if (payload.blogCoverPhotoPublicId) {
-                await deleteCloudinaryPost(payload)
+                const user = $firebase.auth().currentUser
+                if (!user) throw new Error('Sign in is required to delete this post.')
+                await deleteCloudinaryPost(payload, await user.getIdToken())
             } else {
-                await db.collection('blogPosts').doc(payload.blogID)?.delete();
+                await $db.collection('blogPosts').doc(payload.blogID)?.delete();
                 if (payload.blogCoverPhotoName) {
-                    await firebase.storage().ref()
+                    await $firebase.storage().ref()
                         .child(`documents/BlogCoverPhotos/${payload.blogCoverPhotoName}`)
                         .delete();
                 }

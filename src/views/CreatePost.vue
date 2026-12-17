@@ -70,7 +70,6 @@
 
 <script setup>
 import Loading from "../components/UI/Loading";
-import db from "../firebase/firebaseInit";
 import {QuillEditor} from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import BlotFormatter from "quill-blot-formatter";
@@ -87,6 +86,7 @@ const router = useRouter()
 const blogsStore = useBlogsStore()
 const postStore = usePostStore()
 const authUserStore = useAuthUserStore()
+const { $db, $firebase } = useNuxtApp()
 
 const editor = ref('')
 const blogPhoto = ref(null)
@@ -144,7 +144,7 @@ const uploadBlog = async () => {
   loading.value = true
 
   try {
-    const dataBase = db.collection('blogPosts').doc()
+    const dataBase = $db.collection('blogPosts').doc()
     const post = {
       blogID: dataBase.id,
       blogHTML: blogHTML.value,
@@ -161,7 +161,9 @@ const uploadBlog = async () => {
     }
 
     if (file.value) {
-      const image = await uploadCloudinaryImage(file.value)
+      const user = $firebase.auth().currentUser
+      if (!user) throw new Error('Sign in is required to upload an image.')
+      const image = await uploadCloudinaryImage(file.value, await user.getIdToken())
       post.blogCoverPhoto = image.secureUrl
       post.blogCoverPhotoPublicId = image.publicId
     }

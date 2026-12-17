@@ -19,12 +19,11 @@
 </template>
 
 <script setup>
-import "firebase/compat/functions";
 import {ref} from 'vue'
-import db from "../firebase/firebaseInit";
 import Modal from "../components/UI/Modal";
 import BaseInput from "../components/UI/BaseInput";
 
+const { $db } = useNuxtApp()
 const adminEmail = ref('')
 const functionMsg = ref(null)
 
@@ -40,7 +39,7 @@ const modalMessage = ref('')
 const modalTitle = ref('')
 
 const addAdmin = async () => {
-  db.collection('users')
+  $db.collection('users')
       .where('email', '==', `${adminEmail.value}`)
       .get()
       .then(docs => {
@@ -49,7 +48,7 @@ const addAdmin = async () => {
         })
       })
       .then(() => {
-        db.collection('users').doc(id.value).update({
+        $db.collection('users').doc(id.value).update({
           isAdmin: true
         })
       })

@@ -10,7 +10,7 @@
              class="blog-categories__item"
              :class="`blog-categories__item_${blogCategory.id}`">
           <img class="blog-categories__item-img"
-               :src="require(`../assets/images/categories/${blogCategory.image}.svg`)" :alt="blogCategory.image">
+             :src="categoryImage(blogCategory.image)" :alt="blogCategory.image">
           <h4 class="blog-categories__item-title">{{ blogCategory.category }}</h4>
         </div>
       </div>
@@ -25,6 +25,11 @@ import { useBlogsStore } from '@/stores/blogs-store'
 
 const router = useRouter()
 const blogsStore = useBlogsStore()
+const categoryImages = import.meta.glob('../assets/images/categories/*.svg', {
+  eager: true,
+  import: 'default',
+  query: '?url'
+})
 
 const blogCategories = computed(() => {
   return blogsStore.getBlogCategories;
@@ -32,9 +37,11 @@ const blogCategories = computed(() => {
 
 
 const handleClick = (id) => {
-  router.push('Blogs')
+  router.push({ name: 'Blogs' })
   blogsStore.navigateToCategory = id
 }
+
+const categoryImage = (name) => categoryImages[`../assets/images/categories/${name}.svg`]
 
 </script>
 
