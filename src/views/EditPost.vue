@@ -12,7 +12,7 @@
             <div class="create-post__uploader-wrapper">
               <label class="create-post__uploader-label" for="blog-photo">Загрузить обложку</label>
               <input class="create-post__uploader-input" type="file" ref="blogPhoto" id="blog-photo"
-                     @change="fileChange" accept=".png, .jpg, ,jpeg"/>
+                     @change="fileChange" accept="image/png,image/jpeg,image/webp"/>
               <button @click="handlePreviewModal" class="create-post__btn-preview"
                       :disabled="!postStore.blogPhotoFileURL"
                       :class="{ 'button-inactive': !postStore.blogPhotoFileURL }">
@@ -57,6 +57,9 @@
           </Modal>
           <button @click="handlePreview">Посмотреть изменения</button>
         </div>
+        <p v-if="error" class="create-post__error" role="alert">
+          Не удалось сохранить изменения. Проверьте соединение и попробуйте ещё раз.
+        </p>
       </div>
     </div>
     <Modal v-if="modalActive" @close-modal="handlePreview" :modal-title="'Превью поста'" :modal-size="'xl'">
@@ -72,7 +75,7 @@ import Modal from "../components/UI/Modal";
 import Loading from "../components/UI/Loading";
 import BlotFormatter from 'quill-blot-formatter/dist/BlotFormatter';
 import firebase from "firebase/compat/app";
-import "firebase/storage";
+import "firebase/compat/storage";
 import db from "../firebase/firebaseInit";
 import {QuillEditor} from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
@@ -80,6 +83,7 @@ import {ref, computed, onMounted} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
 import { useBlogsStore } from '@/stores/blogs-store'
 import {usePostStore} from "@/stores/post-store";
+import {uploadCloudinaryImage} from '@/helpers/cloudinary'
 
 const blogsStore = useBlogsStore()
 const postStore = usePostStore()
@@ -110,70 +114,61 @@ onMounted(async () => {
 })
 
 const updateBlog = async () => {
-  const dataBase = db.collection("blogPosts").doc(routeID.value);
-  if (checkTerms.value) {
-    if (file.value) {
-      loading.value = true;
-      const storageRef = firebase.storage().ref();
-      const docRef = storageRef.child(`documents/BlogCoverPhotos/${postStore.blogPhotoName}`);
-      docRef.put(file.value).on(
-          "state_changed",
-          (snapshot) => {
-            console.log(snapshot);
-          },
-          (err) => {
-            console.log(err);
-            loading.value = false;
-          },
-          async () => {
-            const downloadURL = await docRef.getDownloadURL();
-            await updateDataBase(dataBase, downloadURL)
-            await blogsStore.getPosts()
-
-            loading.value = false;
-            await router.push({name: "ViewBlog", params: {blogid: dataBase.id}});
-          }
-      );
-      return;
-    }
-    loading.value = true;
-    await updateDataBase(dataBase)
-
-    await blogsStore.getPosts()
-    loading.value = false;
-    await router.push({name: "ViewBlog", params: {blogid: dataBase.id}});
-
+  if (!checkTerms.value || !currentBlog.value?.[0]) {
+    error.value = true
+    setTimeout(() => {
+      error.value = false
+    }, 5000)
     return;
   }
-  error.value = true;
-  setTimeout(() => {
-    error.value = false;
-  }, 5000);
+
+  const dataBase = db.collection('blogPosts').doc(routeID.value)
+  const originalPost = currentBlog.value[0]
+  loading.value = true
+  error.value = false
+
+  try {
+    const uploadedImage = file.value ? await uploadCloudinaryImage(file.value) : null
+    await updateDataBase(dataBase, uploadedImage, originalPost)
+
+    if (uploadedImage && originalPost.blogCoverPhotoName) {
+      await firebase.storage().ref()
+        .child(`documents/BlogCoverPhotos/${originalPost.blogCoverPhotoName}`)
+        .delete()
+    }
+
+    await blogsStore.getPosts()
+    await router.push({name: 'ViewBlog', params: {blogid: dataBase.id}})
+  } catch {
+    error.value = true
+    setTimeout(() => {
+      error.value = false
+    }, 5000)
+  } finally {
+    loading.value = false
+  }
 }
 
-const updateDataBase = async (db, url) => {
+const updateDataBase = async (db, uploadedImage, originalPost) => {
   await db.update({
     blogHTML: blogHTML.value,
-    blogCoverPhotoName: blogCoverPhotoName.value,
+    blogCoverPhotoName: uploadedImage ? '' : originalPost.blogCoverPhotoName || '',
+    blogCoverPhotoPublicId: uploadedImage
+      ? uploadedImage.publicId
+      : originalPost.blogCoverPhotoPublicId || '',
     blogTitle: blogTitle.value,
     blogDescr: blogDescr.value,
     blogCookingTime: blogCookingTime.value,
     categoryID: selectedCategory.value,
-    blogCoverPhoto: url ?? blogCoverPhotoUrl.value,
+    blogCoverPhoto: uploadedImage
+      ? uploadedImage.secureUrl
+      : originalPost.blogCoverPhoto || '',
   })
 }
 
 // computed
 const checkTerms = computed(() => {
   return blogTitle.value.length !== 0 && typeof blogHTML.value === 'string' && blogHTML.value.length !== 0 && selectedCategory.value !== 0 && blogCookingTime.value
-})
-
-const blogCoverPhotoName = computed(() => {
-  return postStore.blogPhotoName
-})
-
-const blogCoverPhotoUrl = computed(() => {
-  return postStore.blogPhotoFileURL
 })
 
 const blogTitle = computed({
@@ -229,7 +224,10 @@ const handlePreview = () => {
   modalActive.value = !modalActive.value
 }
 const fileChange = () => {
-  file.value = blogPhoto.value.files[0];
+  const selectedFile = blogPhoto.value.files[0]
+  if (!selectedFile) return
+
+  file.value = selectedFile
   const fileName = file.value.name;
   postStore.fileNameChange(fileName)
   postStore.createFileURL(URL.createObjectURL(file.value))
