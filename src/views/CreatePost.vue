@@ -12,7 +12,7 @@
             <div class="create-post__uploader-wrapper">
               <label class="create-post__uploader-label" for="blog-photo">Загрузить обложку</label>
               <input class="create-post__uploader-input" type="file" ref="blogPhoto" id="blog-photo"
-                     @change="fileChange" accept=".png, .jpg, ,jpeg"/>
+                     @change="fileChange" accept="image/png,image/jpeg,image/webp"/>
               <button @click="openPreview" class="create-post__btn-preview"
                       :disabled="!postStore.blogPhotoFileURL"
                       :class="{ 'button-inactive': !postStore.blogPhotoFileURL }">
@@ -70,8 +70,6 @@
 
 <script setup>
 import Loading from "../components/UI/Loading";
-import firebase from "firebase/compat/app";
-import "firebase/compat/storage";
 import db from "../firebase/firebaseInit";
 import {QuillEditor} from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
@@ -83,6 +81,7 @@ import BlogPreview from "./BlogPreview";
 import { useBlogsStore } from '@/stores/blogs-store'
 import { useAuthUserStore } from '@/stores/auth-user'
 import {usePostStore} from "@/stores/post-store";
+import {uploadCloudinaryImage} from '@/helpers/cloudinary'
 
 const router = useRouter()
 const blogsStore = useBlogsStore()
@@ -111,7 +110,10 @@ const handlePreview = () => {
 }
 
 const fileChange = () => {
-  file.value = blogPhoto.value.files[0];
+  const selectedFile = blogPhoto.value.files[0]
+  if (!selectedFile) return
+
+  file.value = selectedFile
   const fileName = file.value.name;
   postStore.fileNameChange(fileName)
   postStore.createFileURL(URL.createObjectURL(file.value))
@@ -148,6 +150,7 @@ const uploadBlog = async () => {
       blogHTML: blogHTML.value,
       blogCoverPhoto: '',
       blogCoverPhotoName: '',
+      blogCoverPhotoPublicId: '',
       blogTitle: blogTitle.value,
       blogDescr: blogDescr.value,
       blogCookingTime: blogCookingTime.value,
@@ -158,11 +161,9 @@ const uploadBlog = async () => {
     }
 
     if (file.value) {
-      const docRef = firebase.storage().ref()
-        .child(`documents/BlogCoverPhotos/${blogCoverPhotoName.value}`)
-      await docRef.put(file.value)
-      post.blogCoverPhoto = await docRef.getDownloadURL()
-      post.blogCoverPhotoName = blogCoverPhotoName.value
+      const image = await uploadCloudinaryImage(file.value)
+      post.blogCoverPhoto = image.secureUrl
+      post.blogCoverPhotoPublicId = image.publicId
     }
 
     await dataBase.set(post)
@@ -180,10 +181,6 @@ const uploadBlog = async () => {
 
 const profileId = computed(() => {
   return authUserStore.profileId
-})
-
-const blogCoverPhotoName = computed(() => {
-  return postStore.blogPhotoName
 })
 
 const selectedCategory = computed(
