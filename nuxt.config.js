@@ -14,19 +14,19 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
-    preset: 'cloudflare_module'
+    preset: 'cloudflare_pages'
   },
   runtimeConfig: {
-    firebaseProjectId: 'foodblog-c62fc',
+    firebaseProjectId: '',
     cloudinaryApiKey: '',
     cloudinaryApiSecret: '',
     public: {
       firebaseApiKey: '',
-      firebaseAuthDomain: 'foodblog-c62fc.firebaseapp.com',
-      firebaseProjectId: 'foodblog-c62fc',
-      firebaseStorageBucket: 'foodblog-c62fc.appspot.com',
-      firebaseMessagingSenderId: '534908125520',
-      firebaseAppId: '1:534908125520:web:5f456de6455683d83b6c55',
+      firebaseAuthDomain: '',
+      firebaseProjectId: '',
+      firebaseStorageBucket: '',
+      firebaseMessagingSenderId: '',
+      firebaseAppId: '',
       cloudinaryCloudName: ''
     }
   },

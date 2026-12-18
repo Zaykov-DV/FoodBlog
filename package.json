@@ -9,9 +9,7 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
-    "preview": "wrangler dev",
-    "lint": "eslint src server nuxt.config.js",
-    "deploy": "nuxt build && wrangler deploy"
+    "lint": "eslint src server nuxt.config.js"
   },
   "dependencies": {
     "@enzedonline/quill-blot-formatter2": "^3.3.0",
@@ -32,8 +30,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.15.0",
-    "vue-eslint-parser": "^10.5.1",
-    "wrangler": "^4.176.0"
+    "vue-eslint-parser": "^10.5.1"
   },
   "overrides": {
     "readdir-glob": "^4.0.0",
