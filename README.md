@@ -4,6 +4,8 @@ Nuxt 4 recipe blog using Firebase Authentication and Firestore, Cloudinary image
 
 ## Local development
 
+Requires Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0`.
+
 1. Copy `.env.example` to `.env` and fill in the Firebase web API key and Cloudinary values.
 2. Install dependencies and start Nuxt:
 

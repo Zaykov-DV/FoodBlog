@@ -4,6 +4,8 @@ node_modules
 /.nuxt
 /.output
 /.wrangler
+**/.wrangler/
+cloudflare/worker/package-lock.json
 .firebase
 /.firebase
 
@@ -27,4 +29,3 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
-package-lock.json

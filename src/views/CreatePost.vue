@@ -72,7 +72,7 @@
 import Loading from "../components/UI/Loading";
 import {QuillEditor} from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
-import BlotFormatter from "quill-blot-formatter";
+import BlotFormatter from "@enzedonline/quill-blot-formatter2";
 import {ref, computed, onMounted} from 'vue'
 import {useRouter} from 'vue-router'
 import Modal from "../components/UI/Modal";
@@ -95,7 +95,7 @@ const file = ref(null)
 const error = ref(null)
 const loading = ref(null)
 const editorSettings = ref({
-  name: 'blotFormatter',
+  name: 'blotFormatter2',
   module: BlotFormatter,
   options: {/* options */}
 })
